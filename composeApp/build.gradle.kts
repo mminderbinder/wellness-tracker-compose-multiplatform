@@ -6,8 +6,17 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
+    alias(libs.plugins.sqldelight)
+    alias(libs.plugins.kotlinCocoapods)
+}
+
+sqldelight {
+    databases {
+        create("Database") {
+            packageName.set("org.example.project.db")
+        }
+    }
+    linkSqlite.set(false)
 }
 
 kotlin {
@@ -27,10 +36,32 @@ kotlin {
         }
     }
 
+    cocoapods {
+        summary = "Shared code for the app"
+        homepage = "https://example.com"
+        version = "1.0.0"
+        ios.deploymentTarget = "14.0"
+
+        framework {
+            baseName = "ComposeApp"
+            isStatic = true
+        }
+        
+        pod("SQLCipher") {
+            version = "~> 4.0"
+        }
+    }
+
     sourceSets {
         androidMain.dependencies {
             implementation(compose.preview)
             implementation(libs.androidx.activity.compose)
+
+            // SQLDelight and SQLCipher
+            implementation(libs.sqldelight.android)
+            implementation(libs.sqlcipher.android)
+            implementation(libs.androidx.sqlite)
+
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -42,14 +73,14 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
 
+            // SQLDelight
+            implementation(libs.sqldelight.coroutines)
+
 
             // Vico charts
             implementation(libs.vico.multiplatform)
             implementation(libs.vico.multiplatform.m3)
 
-            // Room
-            implementation(libs.androidx.room.runtime)
-            implementation(libs.androidx.sqlite.bundled)
 
             // Koin
             implementation(libs.koin.core)
@@ -60,6 +91,9 @@ kotlin {
             implementation(libs.compose.multiplatform)
 
             implementation(libs.kotlinx.datetime)
+        }
+        iosMain.dependencies {
+            implementation(libs.sqldelight.native)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -89,19 +123,12 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 dependencies {
     debugImplementation(compose.uiTooling)
-
-    add("kspAndroid", libs.androidx.room.compiler)
-    add("kspIosSimulatorArm64", libs.androidx.room.compiler)
-    add("kspIosArm64", libs.androidx.room.compiler)
 }
 
-room {
-    schemaDirectory("$projectDir/schemas")
-}
